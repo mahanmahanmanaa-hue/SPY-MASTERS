@@ -53,8 +53,8 @@ function connectSocket(){
   if(socket?.connected)return Promise.resolve(socket);
   if(socket){socket.disconnect();socket=null;}
   return new Promise((resolve,reject)=>{
-    socket=io(url,{transports:['websocket','polling'],timeout:10000,reconnection:false});
-    const timeout=setTimeout(()=>{socket?.disconnect();setStatus('اتصال به سرور انجام نشد. آدرس سرور و HTTPS را بررسی کن.');reject(new Error('connection-timeout'));},11000);
+    socket=io(url,{transports:['websocket','polling'],timeout:60000,reconnection:false});
+    const timeout=setTimeout(()=>{socket?.disconnect();setStatus('اتصال به سرور انجام نشد. آدرس سرور و HTTPS را بررسی کن.');reject(new Error('connection-timeout'));},65000);
     socket.once('connect',()=>{clearTimeout(timeout);setStatus('به سرور وصل شدی.');resolve(socket)});
     socket.once('connect_error',err=>{clearTimeout(timeout);setStatus('اتصال ناموفق بود؛ سرور باید روشن و آدرس آن HTTPS باشد.');reject(err)});
     socket.on('room-error',msg=>setStatus(msg));
