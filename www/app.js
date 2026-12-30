@@ -1,0 +1,68 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const pages = [...document.querySelectorAll('.page')];
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+let names = [], secret = '', spies = [], idx = 0, tick = null, sec = 180;
+let stats = JSON.parse(localStorage.getItem('spyStats') || '{"points":0,"wins":0}');
+const bank = {
+  places:['فرودگاه','موزه','بیمارستان','ایستگاه قطار','کتابخانه','هتل','جزیره','مدرسه','قلعه','سینما','ایستگاه فضایی','کازینو'],
+  food:['قرمه‌سبزی','پیتزا','آش رشته','کباب','بستنی','املت','زرشک‌پلو','فلافل','سوشی','لازانیا'],
+  animals:['پلنگ','پنگوئن','زرافه','دلفین','روباه','عقاب','لاک‌پشت','گرگ','شاهین','کوسه'],
+  jobs:['پزشک','خلبان','آتش‌نشان','وکیل','آشپز','معلم','بازیگر','فضانورد','کارآگاه','خبرنگار'],
+  objects:['چتر','قطب‌نما','ساعت','دوربین','کلید','چمدان','چراغ‌قوه','هدفون','دستبند','عینک آفتابی']
+};
+function show(id){ pages.forEach(p => p.classList.toggle('active', p.id === id)); }
+function refresh(){ $('points').textContent=fa(stats.points); $('wins').textContent=fa(stats.wins); $('rank').textContent=stats.points>300?'مأمور ویژه':stats.points>100?'مأمور حرفه‌ای':'کارآموز'; localStorage.setItem('spyStats',JSON.stringify(stats)); }
+refresh();
+$('offline').addEventListener('click',()=>show('setup'));
+$('online').addEventListener('click',()=>show('onlinePage'));
+$('homeButton').addEventListener('click',()=>show('home'));
+document.querySelectorAll('.back').forEach(b=>b.addEventListener('click',()=>show(b.dataset.back || 'home')));
+function renderPlayers(){
+  $('players').innerHTML='';
+  names.forEach((n,i)=>{const tag=document.createElement('span');tag.className='tag';tag.append(document.createTextNode(n+' '));const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label','حذف '+n);del.addEventListener('click',()=>{names.splice(i,1);renderPlayers()});tag.append(del);$('players').append(tag)});
+}
+function addPlayer(){const n=$('name').value.trim();if(!n)return;if(names.length>=12)return alert('حداکثر ۱۲ بازیکن می‌توانند شرکت کنند.');if(names.includes(n))return alert('این نام قبلاً اضافه شده است.');names.push(n);$('name').value='';renderPlayers();}
+$('add').addEventListener('click',addPlayer);
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer()});
+$('deal').addEventListener('click',()=>{
+  if(names.length<3)return alert('برای شروع حداقل سه بازیکن اضافه کن.');
+  const requested=Number($('spyCount').value);if(requested>=names.length)return alert('تعداد جاسوس‌ها باید کمتر از تعداد بازیکنان باشد.');
+  const c=$('category').value;const pool=c==='all'?Object.values(bank).flat():bank[c];
+  secret=pool[Math.floor(Math.random()*pool.length)];spies=[...names].sort(()=>Math.random()-.5).slice(0,requested);idx=0;show('dealPage');deal();
+});
+function deal(){ $('dealTitle').textContent=`کارت ${fa(idx+1)} از ${fa(names.length)}`;$('dealName').textContent=names[idx];$('dealHint').textContent='گوشی را فقط به این بازیکن بده.';$('secret').textContent='';$('reveal').hidden=false;$('next').hidden=true;$('progress').style.width=(idx/names.length*100)+'%'; }
+$('reveal').addEventListener('click',()=>{$('secret').textContent=spies.includes(names[idx])?'شما جاسوس هستید':secret;$('dealHint').textContent=spies.includes(names[idx])?'هویتت را پنهان کن و کلمه را حدس بزن.':'کلمه محرمانه را به خاطر بسپار و گوشی را تحویل بده.';$('reveal').hidden=true;$('next').hidden=false;});
+$('next').addEventListener('click',()=>{idx++;if(idx<names.length)deal();else startRound()});
+function timer(){ $('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
+function startRound(){show('round');sec=180;timer();clearInterval(tick);tick=setInterval(()=>{sec--;timer();if(sec<=0)vote()},1000)}
+$('vote').addEventListener('click',vote);
+function vote(){clearInterval(tick);$('voteList').innerHTML='';names.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='◉　'+n;b.addEventListener('click',()=>finish(!spies.includes(n),`${n} بیشترین رأی را گرفت.`));$('voteList').append(b)});show('votePage');}
+$('guess').addEventListener('click',()=>{$('guessWord').value='';show('guessPage')});
+$('submitGuess').addEventListener('click',()=>{const guess=$('guessWord').value.trim();if(!guess)return alert('اول حدس خودت را وارد کن.');finish(guess===secret,'جاسوس حدس نهایی خود را ثبت کرد.');});
+function finish(agentsWin,desc){clearInterval(tick);const pts=agentsWin?50:25;stats.points+=pts;if(agentsWin)stats.wins++;refresh();$('resultTitle').textContent=agentsWin?'مأموریت موفق':'جاسوس پیروز شد';$('resultText').textContent=desc;$('answer').textContent=secret;$('spy').textContent=spies.join('، ');show('result');}
+$('again').addEventListener('click',()=>{clearInterval(tick);show('setup')});
+
+// Online lobby: the room controls work when a reachable Socket.IO server URL is supplied.
+let socket=null, stream=null, pcs={};
+function setStatus(message){$('onlineStatus').textContent=message;}
+function connectSocket(){
+  const url=$('server').value.trim().replace(/\/$/,'');
+  if(!url){setStatus('ابتدا آدرس سرور آنلاین را وارد کن.');return Promise.reject(new Error('missing-server'));}
+  if(!window.io){setStatus('کتابخانه اتصال بارگذاری نشد؛ اینترنت را بررسی کن.');return Promise.reject(new Error('socket-library-missing'));}
+  if(socket?.connected)return Promise.resolve(socket);
+  if(socket){socket.disconnect();socket=null;}
+  return new Promise((resolve,reject)=>{
+    socket=io(url,{transports:['websocket','polling'],timeout:10000,reconnection:false});
+    const timeout=setTimeout(()=>{socket?.disconnect();setStatus('اتصال به سرور انجام نشد. آدرس سرور و HTTPS را بررسی کن.');reject(new Error('connection-timeout'));},11000);
+    socket.once('connect',()=>{clearTimeout(timeout);setStatus('به سرور وصل شدی.');resolve(socket)});
+    socket.once('connect_error',err=>{clearTimeout(timeout);setStatus('اتصال ناموفق بود؛ سرور باید روشن و آدرس آن HTTPS باشد.');reject(err)});
+    socket.on('room-error',msg=>setStatus(msg));
+    socket.on('room-update',r=>{const room=$('room');room.hidden=false;room.innerHTML='';const code=document.createElement('strong');code.textContent='کد اتاق: '+r.code;const list=document.createElement('p');list.textContent='مأموران حاضر: '+r.players.map(p=>p.name).join('، ');room.append(code,list);setStatus('اتاق آماده است. کد را برای دوستانت بفرست.');});
+    socket.on('signal',async({from,data})=>{try{const pc=pcs[from]||makePeer(from);if(data.description){await pc.setRemoteDescription(data.description);if(data.description.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());socket.emit('signal',{to:from,data:{description:pc.localDescription}})}}else if(data.candidate)await pc.addIceCandidate(data.candidate)}catch(e){setStatus('در برقراری تماس صوتی خطایی رخ داد.')}});
+  });
+}
+$('create').addEventListener('click',async()=>{const name=$('onlineName').value.trim();if(!name)return setStatus('نام مأمور را وارد کن.');try{const s=await connectSocket();s.emit('create-room',{name});}catch(e){/* message shown above */}});
+$('join').addEventListener('click',async()=>{const name=$('onlineName').value.trim();if(!name)return setStatus('نام مأمور را وارد کن.');const code=prompt('کد اتاق دوستت را وارد کن:');if(!code)return;try{const s=await connectSocket();s.emit('join-room',{code:code.trim().toUpperCase(),name});}catch(e){/* message shown above */}});
+function makePeer(id){const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});pcs[id]=pc;if(stream)stream.getTracks().forEach(t=>pc.addTrack(t,stream));pc.onicecandidate=e=>{if(e.candidate&&socket?.connected)socket.emit('signal',{to:id,data:{candidate:e.candidate}})};pc.ontrack=e=>{$('remote').srcObject=e.streams[0]};return pc;}
+$('mic').addEventListener('click',async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('secure-context');stream=await navigator.mediaDevices.getUserMedia({audio:true});setStatus('میکروفون فعال شد. توجه: تماس گروهی و همگام‌سازی بازی آنلاین هنوز نسخه آزمایشی است.');for(const id in pcs){const pc=pcs[id];stream.getTracks().forEach(t=>pc.addTrack(t,stream));await pc.setLocalDescription(await pc.createOffer());socket.emit('signal',{to:id,data:{description:pc.localDescription}})}}catch(e){setStatus('میکروفون در دسترس نیست؛ مجوز میکروفون و HTTPS را بررسی کن.')}});
