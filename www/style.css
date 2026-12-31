@@ -10,3 +10,25 @@
 .classified-card{position:fixed;z-index:20;inset:12% 7%;padding:28px 22px;background:linear-gradient(145deg,#211b14,#090b10);border:1px solid #bd985e;border-radius:14px;box-shadow:0 0 0 999px #000d,0 20px 70px #000;color:#eee;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:18px}
 .classified-card strong{font-size:22px;color:#e4c184;line-height:2}.classified-card small{color:#b5a58b}.classified-card:after{content:"بستن پرونده";display:block;margin-top:22px;padding:12px;border:1px solid #987544;border-radius:8px;color:#d7bd8d}
 .classified-card{cursor:pointer}.classified-card:active{transform:scale(.99)}
+
+/* Premium cinematic intelligence interface */
+:root{--gold:#e8c783;--gold2:#9c7540;--red:#a93640;--panel:#10141c}
+body{background:radial-gradient(ellipse at 50% 0%,#33271a 0%,#15151a 32%,#07090e 78%);background-attachment:fixed}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.12;background:radial-gradient(ellipse at center,transparent 20%,#000 100%)}
+main{z-index:1}
+.hero-frame{isolation:isolate;box-shadow:inset 0 0 90px #000,0 22px 60px #000a,0 0 0 1px #d1aa6540}
+.hero-frame:before{animation:laserSweep 8s linear infinite;opacity:.45}
+.hero-frame:after{animation:laserSweep 11s linear infinite reverse;opacity:.25}
+@keyframes laserSweep{0%{transform:translateY(-130px) rotate(-27deg)}100%{transform:translateY(130px) rotate(-27deg)}}
+.hero-emblem{box-shadow:0 0 0 9px #c7a56b0d,0 0 55px #c49a5550,inset 0 0 42px #d2b27618;animation:sealPulse 5s ease-in-out infinite}
+@keyframes sealPulse{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.16)}}
+button{position:relative;overflow:hidden;letter-spacing:.1px}
+button:before{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent,#fff3,transparent);transition:transform .55s}
+button:hover:before{transform:translateX(120%)}
+button:hover{filter:brightness(1.12);transform:translateY(-2px);box-shadow:0 12px 30px #0009,0 0 18px #c9a25b25}
+input:focus,select:focus{outline:1px solid #d7b46f;box-shadow:0 0 0 3px #c49a5520}
+article,.brief,#room{box-shadow:inset 0 1px #ffffff0a,0 18px 45px #0008}
+.page.active{animation:pageReveal .32s ease-out both}
+@keyframes pageReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.scoreboard p{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #a8874a24;padding:5px 0}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
