@@ -4,6 +4,7 @@ const pages = [...document.querySelectorAll('.page')];
 const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
 let names = [], secret = '', spies = [], idx = 0, tick = null, sec = 180;
 let stats = JSON.parse(localStorage.getItem('spyStats') || '{"points":0,"wins":0}');
+let localScores = JSON.parse(localStorage.getItem('spyLocalScores') || '{}');
 const bank = {
   places:['فرودگاه','موزه','بیمارستان','ایستگاه قطار','کتابخانه','هتل','جزیره','مدرسه','قلعه','سینما','ایستگاه فضایی','کازینو'],
   food:['قرمه‌سبزی','پیتزا','آش رشته','کباب','بستنی','املت','زرشک‌پلو','فلافل','سوشی','لازانیا'],
@@ -48,6 +49,7 @@ function renderOfflineVote(candidates){
   heading.textContent=(runoff?'رأی‌گیری مجدد برای رفع تساوی':'گوشی را به '+names[offlineVoter]+' بدهید')+'؛ رأی خود را محرمانه ثبت کنید.';
   $('voteList').append(heading);
   candidates.forEach(n=>{
+    if(n===names[offlineVoter])return;
     const b=document.createElement('button');b.type='button';b.className='vote-choice';
     b.textContent='◉  '+n;
     b.addEventListener('click',()=>{
@@ -55,9 +57,9 @@ function renderOfflineVote(candidates){
       if(offlineVoter<names.length){renderOfflineVote(candidates);return;}
       const counts={};offlineVotes.forEach(x=>counts[x]=(counts[x]||0)+1);
       const max=Math.max(...Object.values(counts));const leaders=Object.keys(counts).filter(x=>counts[x]===max);
-      if(leaders.length>1&&!runoff){runoff=true;offlineVotes=[];offlineVoter=0;renderOfflineVote(leaders);return;}
-      const eliminated=leaders[Math.floor(Math.random()*leaders.length)];
-      finish(spies.includes(eliminated),leaders.length>1?'رأی‌ها مساوی شد؛ قرعه‌کشی انجام شد. '+eliminated+' انتخاب شد.':eliminated+' بیشترین رأی را گرفت.');
+      if(leaders.length>1){runoff=true;offlineVotes=[];offlineVoter=0;renderOfflineVote(leaders);return;}
+      const eliminated=leaders[0];
+      finish(spies.includes(eliminated),eliminated+' بیشترین رأی را گرفت.');
     });
     $('voteList').append(b);
   });
@@ -65,7 +67,7 @@ function renderOfflineVote(candidates){
 }
 $('guess').addEventListener('click',()=>{$('guessWord').value='';show('guessPage')});
 $('submitGuess').addEventListener('click',()=>{const guess=$('guessWord').value.trim();if(!guess)return alert('اول حدس خودت را وارد کن.');if(socket?.connected){socket.emit('spy-guess',{guess});$('guessPage').querySelector('#submitGuess').disabled=true;setStatus('حدس نهایی ارسال شد؛ منتظر نتیجه بمان.');}else finish(guess!==secret,'جاسوس حدس نهایی خود را ثبت کرد.');});
-function finish(agentsWin,desc){clearInterval(tick);const rows=names.map(name=>{const spy=spies.includes(name),delta=agentsWin?(spy?-50:50):(spy?25:-25);return{name,role:spy?'جاسوس':'مأمور',delta}});stats.points+=rows.reduce((sum,p)=>sum+p.delta,0);stats.wins+=rows.filter(p=>p.delta>0).length;refresh();$('resultTitle').textContent=agentsWin?'مأموریت موفق':'جاسوس پیروز شد';$('resultText').textContent=desc;$('answer').textContent=secret;$('spy').textContent=spies.join('، ');const result=$('result');const old=result.querySelector('.scoreboard');if(old)old.remove();const board=document.createElement('div');board.className='brief scoreboard';const h=document.createElement('h3');h.textContent='امتیاز بازیکنان این دور';board.append(h);rows.forEach(p=>{const line=document.createElement('p');line.textContent=p.name+' ('+p.role+') — '+(p.delta>0?'+':'')+p.delta+' امتیاز';board.append(line)});result.append(board);show('result');}
+function finish(agentsWin,desc){clearInterval(tick);const rows=names.map(name=>{const spy=spies.includes(name),delta=agentsWin?(spy?-50:50):(spy?25:-25);return{name,role:spy?'جاسوس':'مأمور',delta}});rows.forEach(p=>{const score=localScores[p.name]||{points:0,wins:0,losses:0};score.points+=p.delta;if(p.delta>0)score.wins++;else score.losses++;localScores[p.name]=score;});localStorage.setItem('spyLocalScores',JSON.stringify(localScores));stats.points+=rows.reduce((sum,p)=>sum+p.delta,0);stats.wins+=rows.filter(p=>p.delta>0).length;refresh();$('resultTitle').textContent=agentsWin?'مأموریت موفق':'جاسوس پیروز شد';$('resultText').textContent=desc;$('answer').textContent=secret;$('spy').textContent=spies.join('، ');const result=$('result');const old=result.querySelector('.scoreboard');if(old)old.remove();const board=document.createElement('div');board.className='brief scoreboard';const h=document.createElement('h3');h.textContent='امتیاز بازیکنان این دور';board.append(h);rows.forEach(p=>{const line=document.createElement('p');line.textContent=p.name+' ('+p.role+') — '+(p.delta>0?'+':'')+p.delta+' این دور | مجموع: '+localScores[p.name].points;board.append(line)});result.append(board);show('result');}
 $('again').addEventListener('click',()=>{clearInterval(tick);const board=$('result').querySelector('.scoreboard');if(board)board.remove();show('home')});
 
 // Online lobby: the room controls work when a reachable Socket.IO server URL is supplied.
