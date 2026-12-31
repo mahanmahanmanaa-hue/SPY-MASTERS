@@ -36,7 +36,7 @@ $('reveal').addEventListener('click',()=>{$('secret').textContent=spies.includes
 $('next').addEventListener('click',()=>{idx++;if(idx<names.length)deal();else startRound()});
 function timer(){ $('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
 function startRound(){show('round');sec=180;timer();clearInterval(tick);tick=setInterval(()=>{sec--;timer();if(sec<=0)vote()},1000)}
-$('vote').addEventListener('click',vote);
+$('vote').addEventListener('click',()=>{if(socket?.connected)socket.emit('start-voting');else vote()});
 function vote(){clearInterval(tick);$('voteList').innerHTML='';names.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='◉　'+n;b.addEventListener('click',()=>finish(!spies.includes(n),`${n} بیشترین رأی را گرفت.`));$('voteList').append(b)});show('votePage');}
 $('guess').addEventListener('click',()=>{$('guessWord').value='';show('guessPage')});
 $('submitGuess').addEventListener('click',()=>{const guess=$('guessWord').value.trim();if(!guess)return alert('اول حدس خودت را وارد کن.');finish(guess===secret,'جاسوس حدس نهایی خود را ثبت کرد.');});
