@@ -26,6 +26,7 @@ function addPlayer(){const n=$('name').value.trim();if(!n)return;if(names.length
 $('add').addEventListener('click',addPlayer);
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer()});
 $('deal').addEventListener('click',()=>{
+  gameMode='offline';
   if(names.length<3)return alert('برای شروع حداقل سه بازیکن اضافه کن.');
   const requested=Number($('spyCount').value);if(requested>=names.length)return alert('تعداد جاسوس‌ها باید کمتر از تعداد بازیکنان باشد.');
   const c=$('category').value;const pool=c==='all'?Object.values(bank).flat():bank[c];
@@ -36,8 +37,32 @@ $('reveal').addEventListener('click',()=>{$('secret').textContent=spies.includes
 $('next').addEventListener('click',()=>{idx++;if(idx<names.length)deal();else startRound()});
 function timer(){ $('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
 function startRound(){show('round');sec=180;timer();clearInterval(tick);tick=setInterval(()=>{sec--;timer();if(sec<=0)vote()},1000)}
-$('vote').addEventListener('click',()=>{if(socket?.connected)socket.emit('start-voting');else vote()});
-function vote(){clearInterval(tick);$('voteList').innerHTML='';names.forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent='◉　'+n;b.addEventListener('click',()=>finish(spies.includes(n),`${n} بیشترین رأی را گرفت.`));$('voteList').append(b)});show('votePage');}
+let gameMode='offline',offlineVotes=[],offlineVoter=0,runoff=false;
+$('vote').addEventListener('click',()=>{if(gameMode==='online'&&socket?.connected)socket.emit('start-voting');else vote()});
+function vote(candidates=names){
+  clearInterval(tick);offlineVotes=[];offlineVoter=0;runoff=false;renderOfflineVote(candidates);
+}
+function renderOfflineVote(candidates){
+  $('voteList').innerHTML='';
+  const heading=document.createElement('p');heading.className='brief';
+  heading.textContent=(runoff?'رأی‌گیری مجدد برای رفع تساوی':'گوشی را به '+names[offlineVoter]+' بدهید')+'؛ رأی خود را محرمانه ثبت کنید.';
+  $('voteList').append(heading);
+  candidates.forEach(n=>{
+    const b=document.createElement('button');b.type='button';b.className='vote-choice';
+    b.textContent='◉  '+n;
+    b.addEventListener('click',()=>{
+      offlineVotes.push(n);offlineVoter++;
+      if(offlineVoter<names.length){renderOfflineVote(candidates);return;}
+      const counts={};offlineVotes.forEach(x=>counts[x]=(counts[x]||0)+1);
+      const max=Math.max(...Object.values(counts));const leaders=Object.keys(counts).filter(x=>counts[x]===max);
+      if(leaders.length>1&&!runoff){runoff=true;offlineVotes=[];offlineVoter=0;renderOfflineVote(leaders);return;}
+      const eliminated=leaders[Math.floor(Math.random()*leaders.length)];
+      finish(spies.includes(eliminated),leaders.length>1?'رأی‌ها مساوی شد؛ قرعه‌کشی انجام شد. '+eliminated+' انتخاب شد.':eliminated+' بیشترین رأی را گرفت.');
+    });
+    $('voteList').append(b);
+  });
+  show('votePage');
+}
 $('guess').addEventListener('click',()=>{$('guessWord').value='';show('guessPage')});
 $('submitGuess').addEventListener('click',()=>{const guess=$('guessWord').value.trim();if(!guess)return alert('اول حدس خودت را وارد کن.');if(socket?.connected){socket.emit('spy-guess',{guess});$('guessPage').querySelector('#submitGuess').disabled=true;setStatus('حدس نهایی ارسال شد؛ منتظر نتیجه بمان.');}else finish(guess!==secret,'جاسوس حدس نهایی خود را ثبت کرد.');});
 function finish(agentsWin,desc){clearInterval(tick);const rows=names.map(name=>{const spy=spies.includes(name),delta=agentsWin?(spy?-50:50):(spy?25:-25);return{name,role:spy?'جاسوس':'مأمور',delta}});stats.points+=rows.reduce((sum,p)=>sum+p.delta,0);stats.wins+=rows.filter(p=>p.delta>0).length;refresh();$('resultTitle').textContent=agentsWin?'مأموریت موفق':'جاسوس پیروز شد';$('resultText').textContent=desc;$('answer').textContent=secret;$('spy').textContent=spies.join('، ');const result=$('result');const old=result.querySelector('.scoreboard');if(old)old.remove();const board=document.createElement('div');board.className='brief scoreboard';const h=document.createElement('h3');h.textContent='امتیاز بازیکنان این دور';board.append(h);rows.forEach(p=>{const line=document.createElement('p');line.textContent=p.name+' ('+p.role+') — '+(p.delta>0?'+':'')+p.delta+' امتیاز';board.append(line)});result.append(board);show('result');}
@@ -69,7 +94,7 @@ function connectSocket(){
     socket.once('connect_error',err=>{clearTimeout(timeout);setStatus('اتصال ناموفق بود؛ سرور باید روشن و آدرس آن HTTPS باشد.');reject(err)});
     socket.on('room-error',msg=>setStatus(msg));
     socket.on('game-aborted',data=>{clearInterval(tick);setStatus(data.message||'مأموریت لغو شد.');});
-    socket.on('room-update',r=>{const room=$('room');room.hidden=false;room.innerHTML='';const code=document.createElement('strong');code.textContent='کد اتاق: '+r.code;const list=document.createElement('p');list.textContent='مأموران حاضر ('+r.players.length+'/12): '+r.players.map(p=>p.name).join('، ');room.append(code,list);if(r.host===socket.id&&!r.started){const start=document.createElement('button');start.type='button';start.className='primary';start.textContent='ورود به بازی و پخش کارت‌ها';start.addEventListener('click',()=>socket.emit('start-game',{category:'all',spyCount:1}));room.append(start);}setStatus(r.started?'مأموریت در حال اجراست.':'اتاق آماده است؛ کد را برای دوستانت بفرست.');});
+    socket.on('room-update',r=>{if(r.started)gameMode='online';const room=$('room');room.hidden=false;room.innerHTML='';const code=document.createElement('strong');code.textContent='کد اتاق: '+r.code;const list=document.createElement('p');list.textContent='مأموران حاضر ('+r.players.length+'/12): '+r.players.map(p=>p.name).join('، ');room.append(code,list);if(r.host===socket.id&&!r.started){const start=document.createElement('button');start.type='button';start.className='primary';start.textContent='ورود به بازی و پخش کارت‌ها';start.addEventListener('click',()=>socket.emit('start-game',{category:'all',spyCount:1}));room.append(start);}setStatus(r.started?'مأموریت در حال اجراست.':'اتاق آماده است؛ کد را برای دوستانت بفرست.');});
     socket.on('signal',async({from,data})=>{try{const pc=pcs[from]||makePeer(from);if(data.description){await pc.setRemoteDescription(data.description);if(data.description.type==='offer'){await pc.setLocalDescription(await pc.createAnswer());socket.emit('signal',{to:from,data:{description:pc.localDescription}})}}else if(data.candidate)await pc.addIceCandidate(data.candidate)}catch(e){setStatus('در برقراری تماس صوتی خطایی رخ داد.')}});
   });
 }
