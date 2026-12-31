@@ -1,1 +1,1 @@
-{"name":"spy-masters","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"dependencies":{"express":"^4.21.2","socket.io":"^4.7.5"},"devDependencies":{"@capacitor/android":"^7.4.3","@capacitor/cli":"^7.4.3","@capacitor/core":"^7.4.3"}}
+{"name":"spy-masters","version":"1.0.0","private":true,"scripts":{"start":"node server.js"},"dependencies":{"express":"^4.21.2","socket.io":"^4.7.5","pg":"^8.16.3"},"devDependencies":{"@capacitor/android":"^7.4.3","@capacitor/cli":"^7.4.3","@capacitor/core":"^7.4.3"}}
