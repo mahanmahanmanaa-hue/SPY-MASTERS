@@ -65,7 +65,7 @@ function connectSocket(){
     socket.on('room-update',r=>{if(r.phase==='finished')setStatus('این مأموریت به پایان رسیده است.');});
 
     const timeout=setTimeout(()=>{socket?.disconnect();setStatus('اتصال به سرور انجام نشد. آدرس سرور و HTTPS را بررسی کن.');reject(new Error('connection-timeout'));},65000);
-    socket.once('connect',()=>{clearTimeout(timeout);setStatus('به سرور وصل شدی.');resolve(socket)});
+    socket.once('connect',()=>{clearTimeout(timeout);setStatus('به سرور وصل شدی.');fetch(url+'/api/score/'+encodeURIComponent(getPlayerId())).then(r=>r.ok?r.json():null).then(data=>{if(data){stats.points=Number(data.points)||0;stats.wins=Number(data.wins)||0;refresh();}}).catch(()=>{});resolve(socket)});
     socket.once('connect_error',err=>{clearTimeout(timeout);setStatus('اتصال ناموفق بود؛ سرور باید روشن و آدرس آن HTTPS باشد.');reject(err)});
     socket.on('room-error',msg=>setStatus(msg));
     socket.on('room-update',r=>{const room=$('room');room.hidden=false;room.innerHTML='';const code=document.createElement('strong');code.textContent='کد اتاق: '+r.code;const list=document.createElement('p');list.textContent='مأموران حاضر ('+r.players.length+'/12): '+r.players.map(p=>p.name).join('، ');room.append(code,list);if(r.host===socket.id&&!r.started){const start=document.createElement('button');start.type='button';start.className='primary';start.textContent='ورود به بازی و پخش کارت‌ها';start.addEventListener('click',()=>socket.emit('start-game',{category:'all',spyCount:1}));room.append(start);}setStatus(r.started?'مأموریت در حال اجراست.':'اتاق آماده است؛ کد را برای دوستانت بفرست.');});
