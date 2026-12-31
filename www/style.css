@@ -15,3 +15,26 @@ main{width:min(100% - 42px,1240px);margin:0 auto;padding:30px 0 55px;position:re
 @media(max-width:900px){.home-layout{grid-template-columns:1fr;gap:28px;min-height:0}.home-copy{order:1;max-width:700px;margin:auto;width:100%;padding-top:5px}.hero-stage{order:0;height:620px;min-height:0;max-width:760px;width:100%;margin:auto}.hero-title h1{font-size:clamp(64px,12vw,92px)}main{width:min(100% - 34px,760px)}}
 @media(max-width:560px){.topbar{height:67px;padding:0 16px}.brand-mark{width:34px;height:34px}.brand-lockup b{font-size:14px}.brand-lockup small{font-size:6px}.network span{display:none}main{padding-top:17px}.hero-stage{height:450px;border-radius:4px 24px 4px 24px}.agent-art{width:115%;height:90%;left:-7%;bottom:-3%}.radar-hud{width:115px;height:115px;left:3%;top:25%}.target-box{right:4%;top:22%;padding:8px}.target-box span,.target-box small{font-size:6px}.red-stamp{bottom:12%;right:4%;padding:6px 8px}.red-stamp b{font-size:14px}.stage-top,.stage-bottom{left:14px;right:14px;font-size:6px}.side-code{right:5px;font-size:5px}.home-copy{padding:4px 2px}.eyebrow{font-size:8px;letter-spacing:2px;margin-bottom:18px}.hero-title h1{font-size:clamp(51px,14vw,76px);letter-spacing:-3px}.hero-title h1 span{letter-spacing:5px}.title-mark{right:-28px;top:-19px;font-size:8px}.tagline{font-size:17px;margin:20px 0 15px}.hero-meta{font-size:7px;gap:12px}.mode-grid{grid-template-columns:1fr}.mode-card{min-height:77px}.stats{margin-top:17px}.home-footer{font-size:6px;letter-spacing:1px}.panel,.dossier{padding:18px}.grid{gap:8px}.timer{font-size:44px}.page-heading h2{font-size:24px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Cinematic hero artwork: use the uploaded original image as the main scene. */
+.hero-stage{
+ background-image:
+  linear-gradient(90deg,rgba(5,8,13,.25),rgba(5,8,13,.03) 48%,rgba(5,8,13,.25)),
+  url("a_cinematic_high_detail_dark_espionage_game_ui_m.png");
+ background-size:cover;
+ background-position:center center;
+ background-repeat:no-repeat;
+}
+.hero-stage:before{
+ background:linear-gradient(90deg,rgba(5,8,13,.30),rgba(5,8,13,.02) 52%,rgba(5,8,13,.30)),
+ linear-gradient(0deg,rgba(5,8,13,.82),transparent 28%,rgba(5,8,13,.24));
+}
+.agent-art{display:none}
+.city-glow{display:none}
+.stage-grid{opacity:.08}
+@media(max-width:900px){
+ .hero-stage{background-position:center center}
+}
+@media(max-width:560px){
+ .hero-stage{background-position:center center}
+}
