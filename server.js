@@ -3,6 +3,7 @@ const app=express(),server=http.createServer(app),io=new Server(server,{cors:{or
 const rooms=new Map();
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL?.includes('render.com')?{rejectUnauthorized:false}:undefined});
 app.use(express.static('www'));
+app.get('/api/rtc-config',(q,res)=>{let iceServers=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];try{if(process.env.ICE_SERVERS){const configured=JSON.parse(process.env.ICE_SERVERS);if(Array.isArray(configured)&&configured.length)iceServers=configured;}}catch(e){console.error('Invalid ICE_SERVERS JSON; using STUN fallback');}res.set('Cache-Control','no-store').json({iceServers});});
 async function initDb(){await pool.query(`CREATE TABLE IF NOT EXISTS player_scores (player_id VARCHAR(80) PRIMARY KEY, points INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);}
 app.get('/health',(q,s)=>s.json({ok:true,name:'SPY MASTERS',rooms:rooms.size,database:'postgresql'}));
 app.get('/api/score/:id',async(q,s)=>{try{const id=String(q.params.id||'').slice(0,80);const result=await pool.query('SELECT points,wins,losses FROM player_scores WHERE player_id=$1',[id]);s.json({playerId:id,...(result.rows[0]||{points:0,wins:0,losses:0})});}catch(e){console.error('Score read failed:',e);s.status(503).json({error:'score_unavailable'});}});
